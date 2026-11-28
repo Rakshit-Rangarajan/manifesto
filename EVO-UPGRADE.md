@@ -79,3 +79,7 @@ Next: audit theme-specific overrides and mobile hero clipping; responsive image 
 ### 2026-11-28 20:18 IST cycle — Phase 5
 - [x] Replace homepage-only light state with the existing next-themes provider preference; retain dark default and separate non-persistent Potter state (`0ce8932`).
 - [ ] Verify hydration, reload persistence, cross-route theme consistency and Potter opt-in in browser. Source and commit verified; no runtime tests executed. Next: Phase 6 build and acceptance checks, retaining earlier open items.
+
+### 2026-11-29 00:24 IST cycle — Phase 6
+- [x] Inspect existing portfolio test and case-study source; restore explicit evidence policy distinguishing conceptual diagrams and reported outcomes from independently verified project metrics (`3ae5b27`).
+- [ ] Execute Node test suite and browser acceptance checks; source mismatch addressed, runtime results not yet verified.
