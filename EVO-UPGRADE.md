@@ -75,3 +75,7 @@ Next: audit theme-specific overrides and mobile hero clipping; responsive image 
 ### 2026-11-28 19:24 IST cycle — Phase 5
 - [x] Resolve audio component via Evo homepage imports; guard concurrent starts and stale resume attempts, disconnect old audio buses on stop, reset scheduling on visibility changes, retry gesture unlock and persist mute preference with optional storage (`f0964f0`).
 - [ ] Browser verification of autoplay, rapid toggles, hidden tabs and reload persistence; inspect theme preference handling next. No runtime tests executed.
+
+### 2026-11-28 20:18 IST cycle — Phase 5
+- [x] Replace homepage-only light state with the existing next-themes provider preference; retain dark default and separate non-persistent Potter state (`0ce8932`).
+- [ ] Verify hydration, reload persistence, cross-route theme consistency and Potter opt-in in browser. Source and commit verified; no runtime tests executed. Next: Phase 6 build and acceptance checks, retaining earlier open items.
