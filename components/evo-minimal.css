@@ -32,3 +32,17 @@
     background-color: color-mix(in srgb, var(--bg) 88%, transparent) !important;
   }
 }
+
+/* Homepage-only branded project lockups */
+.evo .evo-projects-section .evo-branded-art{position:relative;isolation:isolate;display:grid;place-items:center;height:clamp(136px,15vw,188px);padding:14px;background:#10101a!important;overflow:hidden;border-bottom:1px solid var(--line)}
+.evo .evo-branded-art::before,.evo .evo-branded-art::after{content:none!important}
+.evo .evo-brand-backdrop{position:absolute;inset:-8%;width:116%;height:116%;object-fit:cover;filter:blur(13px) brightness(.43) saturate(.8);opacity:.82;z-index:-1;transition:transform .45s ease}
+.evo .evo-project:hover .evo-brand-backdrop{transform:scale(1.045)}
+.evo .evo-brand-lockup{display:grid;justify-items:center;gap:10px;position:relative;text-align:center;color:#fff}
+.evo .evo-brand-circle{display:grid;place-items:center;width:65px;height:65px;border-radius:50%;background:#10101ad9;border:1px solid #ffffff36;box-shadow:0 4px 18px #0005;transition:transform .25s ease}
+.evo .evo-brand-circle img{display:block;width:40px;height:40px;object-fit:contain}
+.evo .evo-project:hover .evo-brand-circle{transform:translateY(-3px)}
+.evo .evo-brand-title{font-family:Georgia,'Times New Roman',serif;font-size:clamp(21px,2.4vw,32px);font-weight:600;letter-spacing:.025em;line-height:1.1;text-shadow:0 2px 12px #000}
+.evo .evo-brand-aero .evo-brand-title,.evo .evo-brand-neuralforge .evo-brand-title,.evo .evo-brand-langgraph .evo-brand-title{font-family:inherit;font-weight:700;letter-spacing:.045em}
+@media(max-width:600px){.evo .evo-projects-section .evo-branded-art{height:138px}.evo .evo-brand-circle{width:54px;height:54px}.evo .evo-brand-circle img{width:34px;height:34px}}
+@media(prefers-reduced-motion:reduce){.evo .evo-brand-backdrop,.evo .evo-brand-circle{transition:none!important;transform:none!important}}
