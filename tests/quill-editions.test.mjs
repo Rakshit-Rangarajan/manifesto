@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
- BASE_EDITIONS, EDITION_INDEX_URL, isEditionDate, loadLatestEdition, parseEdition, parseEditionIndex,
+ BASE_EDITIONS, EDITION_INDEX_URL, isEditionDate, loadLatestEdition, mergeEditionIndexes, parseEdition, parseEditionIndex,
 } from "../app/blogs/editions.mjs";
 
 const url = date => `https://res.cloudinary.com/qib9rawb/raw/upload/v123/wandering-quill/${date}.json`;
@@ -73,4 +73,12 @@ test("daily media only accepts attributed per-desk illustrations on approved hos
  const raw = { ...issue(next.date), media: { "Front Page": animation, "Other desk": animation } };
  assert.deepEqual(parseEdition(raw, next.date).media, { "Front Page": animation });
  assert.equal(parseEdition({ ...raw, media: { "Front Page": { ...animation, src: "https://example.com/test.gif" } } }, next.date).media, undefined);
+});
+
+test("an older CDN response cannot discard already known dates; fresh URLs win duplicates", () => {
+ const successor = { date: "2026-12-02", url: url("2026-12-02") };
+ const corrected = { ...BASE_EDITIONS[0], url: url(BASE_EDITIONS[0].date) };
+ assert.deepEqual(mergeEditionIndexes([next, ...BASE_EDITIONS], [corrected, successor, BASE_EDITIONS[1]]),
+  [successor, next, corrected, BASE_EDITIONS[1]]);
+ assert.deepEqual(mergeEditionIndexes([next, ...BASE_EDITIONS], BASE_EDITIONS), [next, ...BASE_EDITIONS]);
 });

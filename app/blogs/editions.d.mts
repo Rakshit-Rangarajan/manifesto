@@ -11,6 +11,7 @@ export type Edition = {
 export const EDITION_INDEX_URL: string;
 export const BASE_EDITIONS: EditionEntry[];
 export function isEditionDate(date: unknown): date is string;
+export function mergeEditionIndexes(cached: EditionEntry[], fresh: EditionEntry[]): EditionEntry[];
 export function parseEditionIndex(raw: unknown): EditionEntry[];
 export function parseEdition(raw: unknown, expectedDate: string): Edition;
 export function fetchEditionJson(url: string, signal: AbortSignal, options?: RequestInit): Promise<unknown>;

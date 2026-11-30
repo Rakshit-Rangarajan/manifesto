@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { blogs } from "@/data/blogs";
 import "./chronicles.css";
 import {
- BASE_EDITIONS, EDITION_INDEX_URL, fetchEditionJson, loadLatestEdition, parseEdition, parseEditionIndex,
+ BASE_EDITIONS, EDITION_INDEX_URL, fetchEditionJson, loadLatestEdition, mergeEditionIndexes, parseEdition, parseEditionIndex,
  type Edition, type EditionEntry, type EditionIllustration,
 } from "./editions.mjs";
 
@@ -153,7 +153,7 @@ function DailyEditions() {
    } catch { /* Reading still works with storage disabled. */ }
    try {
     const fresh = await fetchEditionJson(EDITION_INDEX_URL, controller.signal, { cache: "no-store" });
-    index = parseEditionIndex(fresh);
+    index = mergeEditionIndexes(index, parseEditionIndex(fresh));
     try { localStorage.setItem(cacheKey, JSON.stringify({ version: 1, editions: index })); } catch { /* Optional cache. */ }
    } catch { /* Retain the last known index, or the historical bootstrap index. */ }
    if (controller.signal.aborted) return;

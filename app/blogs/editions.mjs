@@ -11,6 +11,11 @@ export function isEditionDate(date) {
  return Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === date;
 }
 
+export function mergeEditionIndexes(cached, fresh) {
+ return Array.from(new Map([...cached, ...fresh].map(entry => [entry.date, entry])).values())
+  .sort((a, b) => b.date.localeCompare(a.date));
+}
+
 export function parseEditionIndex(raw) {
  if (raw?.version !== 1 || !Array.isArray(raw.editions)) throw new Error("Invalid edition index");
  const entries = new Map();
