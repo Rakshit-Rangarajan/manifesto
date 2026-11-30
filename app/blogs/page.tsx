@@ -4,6 +4,10 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { blogs } from "@/data/blogs";
 import "./chronicles.css";
+import {
+ BASE_EDITIONS, EDITION_INDEX_URL, fetchEditionJson, loadLatestEdition, parseEdition, parseEditionIndex,
+ type Edition, type EditionEntry, type EditionIllustration,
+} from "./editions.mjs";
 
 const concepts = [
  {slug:"gemini-hydrogen",title:"When Gemini Hydrogen Was Announced",category:"Technology",excerpt:"A fictional editorial exploring what a future announcement might mean.",image:"https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=900&auto=format&fit=crop"},
@@ -11,22 +15,7 @@ const concepts = [
  {slug:"pantheon-teams",title:"What Building Pantheon Taught Me About Teams",category:"Ideas",excerpt:"A sample story about collaboration, autonomy and agents.",image:"https://images.unsplash.com/photo-1531482615713-2afd69097998?w=900&auto=format&fit=crop"},
  {slug:"rain-architecture",title:"Riding in the Rain Teaches Architecture",category:"Journeys",excerpt:"A creative sample connecting winding roads and designing systems.",image:"https://images.unsplash.com/photo-1519681393784-d120267933ba?w=900&auto=format&fit=crop"}
 ];
-type Edition = {
- date: string;
- pages: [string, string, string, string, [string, string][]][];
-};
-
-const movingIllustrations: Record<string, {
- src: string;
- width: number;
- height: number;
- alt: string;
- caption: string;
- credit: string;
- source: string;
- license: string;
- licenseUrl: string;
-}> = {
+const movingIllustrations: Record<string, EditionIllustration> = {
  "Front Page": {
   src: "https://upload.wikimedia.org/wikipedia/commons/2/20/Sound_wave_animation_no_labels.gif",
   width: 800, height: 450,
@@ -59,14 +48,12 @@ const movingIllustrations: Record<string, {
  },
 };
 
-function MovingIllustration({ desk }: { desk: string }) {
+function MovingIllustration({ illustration }: { illustration: EditionIllustration }) {
  const reducedMotion = useReducedMotion();
  const [play, setPlay] = useState<boolean | null>(null);
- const illustration = movingIllustrations[desk];
- if (!illustration) return null;
  const playing = play ?? !reducedMotion;
  return <figure style={{ margin: "1.5rem 0", border: "1px solid #82684b", background: "#d9c29b", color: "#392819", padding: "1rem" }}>
-  {playing && <img src={illustration.src} width={illustration.width} height={illustration.height} alt={illustration.alt} loading="lazy" decoding="async" style={{ display: "block", width: "100%", maxWidth: "40rem", height: "auto", margin: "0 auto" }} />}
+  {playing && <img src={illustration.src} width={illustration.width} height={illustration.height} alt={illustration.alt} referrerPolicy="no-referrer" loading="lazy" decoding="async" style={{ display: "block", width: "100%", maxWidth: "40rem", height: "auto", margin: "0 auto" }} />}
   <figcaption style={{ textAlign: "center", fontSize: "0.85rem", marginTop: "0.5rem" }}>
    {illustration.caption} · <a href={illustration.source}>{illustration.credit}</a> · <a href={illustration.licenseUrl}>{illustration.license}</a>
   </figcaption>
@@ -74,21 +61,33 @@ function MovingIllustration({ desk }: { desk: string }) {
  </figure>;
 }
 
-const archivedEditions = [
- { day: 26, month: 10, year: 2026, label: "Thursday, 26 November 2026", url: "https://res.cloudinary.com/qib9rawb/raw/upload/v1795749995/wandering-quill/2026-11-26.json" },
-];
+const editionDateFormatter = new Intl.DateTimeFormat("en-GB", {
+ dateStyle: "full", timeZone: "UTC",
+});
 
 const monthNames = Array.from({ length: 12 }, (_, month) =>
  new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" }).format(Date.UTC(2026, month, 1))
 );
 
-function EditionArchive() {
- const [month, setMonth] = useState(10);
- const [year, setYear] = useState(2026);
- const [selected, setSelected] = useState<(typeof archivedEditions)[number] | null>(null);
+function editionLabel(date: string) {
+ return editionDateFormatter.format(new Date(date + "T00:00:00Z"));
+}
+
+function EditionArchive({ entries }: { entries: EditionEntry[] }) {
+ const [latestYear, latestMonth] = entries[0].date.split("-").map(Number);
+ const [month, setMonth] = useState(latestMonth - 1);
+ const [year, setYear] = useState(latestYear);
+ const [selected, setSelected] = useState<EditionEntry | null>(null);
  const openingDay = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7;
  const dayCount = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
- const issuesByDay = new Map(archivedEditions.filter(issue => issue.year === year && issue.month === month).map(issue => [issue.day, issue]));
+ const yearOptions = Array.from(new Set(entries.map(issue => Number(issue.date.slice(0, 4))))).sort((a, b) => b - a);
+ const monthKey = String(year) + "-" + String(month + 1).padStart(2, "0") + "-";
+ const issuesByDay = new Map(entries.filter(issue => issue.date.startsWith(monthKey)).map(issue => [Number(issue.date.slice(-2)), issue]));
+
+ useEffect(() => {
+  setYear(latestYear);
+  setMonth(latestMonth - 1);
+ }, [latestYear, latestMonth]);
 
  useEffect(() => {
   if (selected) document.getElementById("archived-edition")?.focus();
@@ -102,7 +101,7 @@ function EditionArchive() {
      {monthNames.map((name, index) => <option key={name} value={index}>{name}</option>)}
     </select></label>
     <label>Year <select value={year} onChange={event => setYear(Number(event.target.value))}>
-     {Array.from({ length: 3 }, (_, index) => 2025 + index).map(value => <option key={value}>{value}</option>)}
+     {yearOptions.map(value => <option key={value}>{value}</option>)}
     </select></label>
    </div>
    <div aria-label={monthNames[month] + " " + year} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: "0.2rem", textAlign: "center" }}>
@@ -111,52 +110,93 @@ function EditionArchive() {
     {Array.from({ length: dayCount }, (_, index) => {
      const day = index + 1;
      const issue = issuesByDay.get(day);
-     return issue ? <button type="button" key={day} aria-label={"Read " + issue.label} aria-pressed={selected === issue} onClick={() => setSelected(issue)} style={{ minHeight: "2.5rem", background: "#442c1c", color: "#fff4dc", border: 0, cursor: "pointer" }}>{day}</button> : <span key={day} style={{ alignSelf: "center" }}>{day}</span>;
+     return issue ? <button type="button" key={day} aria-label={"Read " + editionLabel(issue.date)} aria-pressed={selected?.date === issue.date} onClick={() => setSelected(issue)} style={{ minHeight: "2.5rem", background: "#442c1c", color: "#fff4dc", border: 0, cursor: "pointer" }}>{day}</button> : <span key={day} style={{ alignSelf: "center" }}>{day}</span>;
     })}
    </div>
    {!issuesByDay.size && <p>No archived editions for this month.</p>}
   </details>
   {selected && <div id="archived-edition" tabIndex={-1}>
-   <EditionReader key={selected.url} url={selected.url} archived />
+   <ArchivedEdition key={selected.url} entry={selected} />
   </div>}
  </>;
 }
 
-function EditionReader({ url, archived = false }: { url: string; archived?: boolean }) {
- const sectionId = archived ? "quill-archived-heading" : "latest-edition";
- const pagePrefix = archived ? "quill-archive-page-" : "quill-page-";
+function ArchivedEdition({ entry }: { entry: EditionEntry }) {
  const [edition, setEdition] = useState<Edition | null>(null);
  const [failed, setFailed] = useState(false);
 
  useEffect(() => {
   const controller = new AbortController();
-  async function loadEdition() {
+  void fetchEditionJson(entry.url, controller.signal)
+   .then(issue => parseEdition(issue, entry.date))
+   .then(issue => { if (!controller.signal.aborted) setEdition(issue); })
+   .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+  return () => controller.abort();
+ }, [entry]);
+
+ return <EditionReader edition={edition} failed={failed} archived />;
+}
+
+function DailyEditions() {
+ const [entries, setEntries] = useState(BASE_EDITIONS);
+ const [edition, setEdition] = useState<Edition | null>(null);
+ const [failed, setFailed] = useState(false);
+
+ useEffect(() => {
+  const controller = new AbortController();
+  const cacheKey = "wandering-quill-edition-index-v1";
+  async function load() {
+   let index = BASE_EDITIONS;
    try {
-    const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok) throw new Error("Edition request failed");
-    const issue: Edition = await response.json();
-    if (!issue.date || !issue.pages?.length) throw new Error("Edition is empty");
-    setEdition(issue);
+    const cached = localStorage.getItem(cacheKey);
+    if (cached) index = parseEditionIndex(JSON.parse(cached));
+   } catch { /* Reading still works with storage disabled. */ }
+   try {
+    const fresh = await fetchEditionJson(EDITION_INDEX_URL, controller.signal, { cache: "no-store" });
+    index = parseEditionIndex(fresh);
+    try { localStorage.setItem(cacheKey, JSON.stringify({ version: 1, editions: index })); } catch { /* Optional cache. */ }
+   } catch { /* Retain the last known index, or the historical bootstrap index. */ }
+   if (controller.signal.aborted) return;
+   setEntries(index);
+   try {
+    const latest = await loadLatestEdition(index, controller.signal);
+    if (!controller.signal.aborted) setEdition(latest);
    } catch {
     if (!controller.signal.aborted) setFailed(true);
    }
   }
-  void loadEdition();
+  void load();
   return () => controller.abort();
- }, [url]);
+ }, []);
 
+ return <>
+  <EditionArchive entries={entries} />
+  <EditionReader edition={edition} failed={failed} />
+ </>;
+}
+
+function illustrationFor(edition: Edition, desk: string) {
+ if (edition.media && Object.hasOwn(edition.media, desk)) return edition.media[desk];
+ return edition.date === "2026-11-27" ? movingIllustrations[desk] : undefined;
+}
+
+function EditionReader({ edition, failed, archived = false }: { edition: Edition | null; failed: boolean; archived?: boolean }) {
+ const sectionId = archived ? "quill-archived-heading" : "latest-edition";
+ const pagePrefix = archived ? "quill-archive-page-" : "quill-page-";
  return <section aria-labelledby={sectionId}>
-  <div className="chronicles-section-label"><span id={sectionId}>{archived ? "ARCHIVED EDITION" : "LATEST EDITION"}</span><span>{edition?.date}</span></div>
+  <div className="chronicles-section-label"><span id={sectionId}>{archived ? "ARCHIVED EDITION" : "LATEST EDITION"}</span><span>{edition && editionLabel(edition.date)}</span></div>
   {edition ? <>
    <nav aria-label="Newspaper pages" style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginBottom: "1rem" }}>
     {edition.pages.map(([desk], i) => <a key={desk} href={`#${pagePrefix}${i + 1}`}>{desk}</a>)}
    </nav>
    <div className="chronicles-grid" style={{ gridTemplateColumns: "minmax(0, 1fr)" }}>
-    {edition.pages.map(([desk, title, first, second, links], i) => <article className="chronicles-paper" id={`${pagePrefix}${i + 1}`} key={desk}>
+    {edition.pages.map(([desk, title, first, second, links], i) => {
+     const illustration = illustrationFor(edition, desk);
+     return <article className="chronicles-paper" id={`${pagePrefix}${i + 1}`} key={desk}>
      <div className="chronicles-paper-top"><span>{desk}</span><span>PAGE {i + 1}</span></div>
-     <h2>{title}</h2><p>{first}</p>{!archived && <MovingIllustration desk={desk} />}{archived && desk === "Personal Chronicle" && <figure><img src="https://res.cloudinary.com/qib9rawb/image/upload/v1795666218/portfolio/blogs/rain-cc0.gif" alt="Rain falling on leaves" loading="lazy" width={480} style={{ maxWidth: "100%", height: "auto" }} /><figcaption>Rain at the window · Shisma · CC0</figcaption></figure>}<p>{second}</p>
+     <h2>{title}</h2><p>{first}</p>{illustration && <MovingIllustration key={edition.date + desk} illustration={illustration} />}{edition.date === "2026-11-26" && desk === "Personal Chronicle" && <figure><img src="https://res.cloudinary.com/qib9rawb/image/upload/v1795666218/portfolio/blogs/rain-cc0.gif" alt="Rain falling on leaves" loading="lazy" width={480} style={{ maxWidth: "100%", height: "auto" }} /><figcaption>Rain at the window · Shisma · CC0</figcaption></figure>}<p>{second}</p>
      {links.length > 0 && <ul>{links.map(([label, href]) => <li key={href}><a className="chronicles-read" href={href}>{label}</a></li>)}</ul>}
-    </article>)}
+    </article>; })}
    </div>
   </> : <p role="status">{failed ? "The edition is temporarily unavailable." : "Loading the edition…"}</p>}
  </section>;
@@ -168,8 +208,7 @@ export default function BlogsPage(){
   <div className="chronicles-shell">
    <nav className="chronicles-nav"><Link href="/">← Portfolio</Link><span>THE WANDERING QUILL</span><Link href="/rides">Motorcycle Diaries ↗</Link></nav>
    <header className="chronicles-hero"><p className="chronicles-eyebrow">An illustrated journal of ideas and adventures</p><h1>The Chronicles</h1><p>Stories from a mind that refuses to stay in one place.</p><div className="chronicles-rule">✦ &nbsp; THE WANDERING QUILL &nbsp; ✦</div></header>
-   <EditionArchive />
-   <EditionReader url="https://res.cloudinary.com/qib9rawb/raw/upload/v1795749099/wandering-quill/2026-11-27.json" />
+   <DailyEditions />
    <details><summary>Sample stories</summary>
    <section className="chronicles-grid" aria-label="Sample newspaper editions">
     {concepts.map((post,i)=><motion.article key={post.slug} className="chronicles-paper" initial={reduced?false:{opacity:0,y:24}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{delay:i*.07}}>
