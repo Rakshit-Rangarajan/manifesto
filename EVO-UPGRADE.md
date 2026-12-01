@@ -83,3 +83,7 @@ Next: audit theme-specific overrides and mobile hero clipping; responsive image 
 ### 2026-11-29 00:24 IST cycle — Phase 6
 - [x] Inspect existing portfolio test and case-study source; restore explicit evidence policy distinguishing conceptual diagrams and reported outcomes from independently verified project metrics (`3ae5b27`).
 - [ ] Execute Node test suite and browser acceptance checks; source mismatch addressed, runtime results not yet verified.
+
+### 2026-12-02 — Phase 1 asset audit
+- [x] Inspect PNG headers and decoded byte counts for six generated project logos at `2921668`: AERO 949,328; NeuralForge 604,213; Mnemosyne 1,012,331; The Office 750,994; Say Cymraeg 962,203; LangGraph 814,765 bytes. All six are 1254×1254; combined 5,093,834 bytes. CSS displays them in much smaller circles.
+- [ ] Pantheon, Athena and Ouroboros returned empty content through the connector; sizes and validity not established. Generate smaller responsive variants using binary-capable tooling and verify visual fidelity before replacing originals. No compression or runtime benchmark claimed.
