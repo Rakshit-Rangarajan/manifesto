@@ -87,3 +87,7 @@ Next: audit theme-specific overrides and mobile hero clipping; responsive image 
 ### 2026-12-02 — Phase 1 asset audit
 - [x] Inspect PNG headers and decoded byte counts for six generated project logos at `2921668`: AERO 949,328; NeuralForge 604,213; Mnemosyne 1,012,331; The Office 750,994; Say Cymraeg 962,203; LangGraph 814,765 bytes. All six are 1254×1254; combined 5,093,834 bytes. CSS displays them in much smaller circles.
 - [ ] Pantheon, Athena and Ouroboros returned empty content through the connector; sizes and validity not established. Generate smaller responsive variants using binary-capable tooling and verify visual fidelity before replacing originals. No compression or runtime benchmark claimed.
+
+### 2026-12-02 — Phase 6 CI diagnosis
+- [x] Inspect GitHub Actions run 46741786545, job 142980629934, at ffc83d2. Checkout and Node setup passed; `npm ci` failed with EUSAGE because package.json and package-lock.json are out of sync. Missing direct dependencies include react-markdown@10.1.0, rehype-raw@7.0.0 and remark-gfm@4.0.1, plus transitive dependencies. Build and deployment steps were skipped.
+- [ ] Regenerate npm lockfile using npm install --package-lock-only in a network-enabled checkout, then run npm ci, npm run test:portfolio and npm run build. Do not bypass frozen installation or change deployment targets. No successful build or runtime acceptance claimed.
